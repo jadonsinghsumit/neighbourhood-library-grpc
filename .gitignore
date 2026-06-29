@@ -1,0 +1,48 @@
+# ── Secrets & environment ──────────────────────────────────────────────────────
+# .env files are committed with placeholder values — replace with real values locally
+# Never commit a .env that contains real credentials
+
+# ── Python ─────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# ── Node / Next.js ─────────────────────────────────────────────────────────────
+node_modules/
+.next/
+out/
+frontend/tsconfig.tsbuildinfo
+
+# ── Log files ──────────────────────────────────────────────────────────────────
+logs/
+*.log
+# Keep the directory structure by preserving .gitkeep placeholders
+!logs/.gitkeep
+!backend/logs/.gitkeep
+!frontend/logs/.gitkeep
+
+# ── OS / Editor ────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ── Loose scripts with hardcoded credentials ───────────────────────────────────
+fast2sms.py
+
+# ── Docker volumes (if mounted locally) ────────────────────────────────────────
+pgdata/

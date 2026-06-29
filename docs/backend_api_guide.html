@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Neighborhood Library Hub — Backend API Reference</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; font-size: 14px; color: #1e293b; line-height: 1.6; background: #f8fafc; }
+  .page { max-width: 960px; margin: 0 auto; padding: 40px 32px; background: #fff; }
+  h1 { font-size: 28px; font-weight: 700; color: #1e40af; margin-bottom: 4px; }
+  .subtitle { color: #64748b; font-size: 14px; margin-bottom: 32px; }
+  h2 { font-size: 20px; font-weight: 700; color: #1e293b; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 2px solid #e2e8f0; }
+  h3 { font-size: 15px; font-weight: 700; color: #334155; margin: 24px 0 8px; }
+  p { margin-bottom: 10px; }
+  code { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; }
+  pre { font-family: 'JetBrains Mono', monospace; font-size: 12px; background: #0f172a; color: #e2e8f0; padding: 16px 20px; border-radius: 8px; overflow-x: auto; margin: 10px 0 16px; line-height: 1.7; }
+  pre .comment { color: #64748b; }
+  pre .string { color: #86efac; }
+  pre .key { color: #7dd3fc; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 20px; font-size: 13px; }
+  th { background: #f1f5f9; text-align: left; padding: 9px 12px; font-weight: 600; color: #475569; border: 1px solid #e2e8f0; }
+  td { padding: 8px 12px; border: 1px solid #e2e8f0; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .get    { background: #dcfce7; color: #166534; }
+  .post   { background: #dbeafe; color: #1e40af; }
+  .put    { background: #fef9c3; color: #854d0e; }
+  .delete { background: #fee2e2; color: #991b1b; }
+  .auth-required { background: #fce7f3; color: #9d174d; font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600; }
+  .auth-admin { background: #fef3c7; color: #92400e; font-size: 11px; padding: 2px 7px; border-radius: 4px; font-weight: 600; }
+  .section-intro { color: #475569; font-size: 13px; margin-bottom: 16px; background: #f1f5f9; padding: 12px 16px; border-radius: 8px; border-left: 4px solid #3b82f6; }
+  .endpoint-block { margin-bottom: 32px; }
+  .endpoint-title { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .path { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 600; }
+  ul { margin: 6px 0 10px 20px; }
+  li { margin-bottom: 4px; }
+  .toc { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px 20px; margin: 24px 0 32px; }
+  .toc h3 { margin: 0 0 10px; font-size: 14px; color: #475569; }
+  .toc a { color: #3b82f6; text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  .toc ul { list-style: none; margin: 0; columns: 2; }
+  .toc li { margin-bottom: 4px; font-size: 13px; }
+  @media print {
+    body { background: white; }
+    .page { max-width: 100%; padding: 20px; }
+    pre { font-size: 10.5px; }
+    h2 { page-break-before: auto; }
+    .endpoint-block { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>Neighborhood Library Hub</h1>
+<p class="subtitle">Backend API Reference &mdash; FastAPI / OpenAPI 3.1 &bull; Base URL: <code>http://localhost:8000/api/v1</code></p>
+
+<div class="toc">
+  <h3>Table of Contents</h3>
+  <ul>
+    <li><a href="#auth">Authentication</a></li>
+    <li><a href="#members">Members</a></li>
+    <li><a href="#books">Books &amp; Inventory</a></li>
+    <li><a href="#loans">Loans (Borrow / Return)</a></li>
+    <li><a href="#policies">Policies &amp; Settings</a></li>
+    <li><a href="#admin">Admin Operations</a></li>
+    <li><a href="#staff">Staff Management</a></li>
+    <li><a href="#utility">Utility / Logging</a></li>
+    <li><a href="#errors">Error Reference</a></li>
+    <li><a href="#setup">Quick-start &amp; Auth Flow</a></li>
+  </ul>
+</div>
+
+<p>All endpoints except <code>POST /auth/login</code>, <code>GET /health</code>, and <code>POST /logs/frontend</code> require a Bearer token.
+Obtain one via the login endpoint, then pass <code>Authorization: Bearer &lt;token&gt;</code> on every subsequent request.
+Tokens expire after <strong>8 hours</strong>. Admin-only endpoints additionally require the authenticated user to have <code>role = "admin"</code>.</p>
+
+<hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0" />
+
+<!-- ══════════════════ AUTH ══════════════════ -->
+<h2 id="auth">Authentication &mdash; <code>/auth</code></h2>
+
+<div class="section-intro">JWT-based authentication. No session state; the signed token is the only credential after login.</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge post">POST</span> <span class="path">/auth/login</span></div>
+  <p>Authenticate a staff user and receive a JWT. Validates username, password (bcrypt), and role match.</p>
+  <h3>Request body</h3>
+  <table><tr><th>Field</th><th>Type</th><th>Required</th><th>Notes</th></tr>
+    <tr><td>username</td><td>string</td><td>✓</td><td></td></tr>
+    <tr><td>password</td><td>string</td><td>✓</td><td>Plain text; compared against bcrypt hash</td></tr>
+    <tr><td>role</td><td>"admin" | "staff"</td><td>✓</td><td>Must match the account's actual role</td></tr>
+  </table>
+  <h3>Response 200</h3>
+<pre>{ "access_token": "eyJ...", "role": "admin", "username": "librarian" }</pre>
+  <h3>curl example</h3>
+<pre>curl -X POST http://localhost:8000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin123","role":"admin"}'</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge get">GET</span> <span class="path">/auth/me</span> <span class="auth-required">Auth required</span></div>
+  <p>Returns the currently authenticated user's profile.</p>
+<pre>curl http://localhost:8000/api/v1/auth/me \
+  -H "Authorization: Bearer $TOKEN"</pre>
+</div>
+
+<!-- ══════════════════ MEMBERS ══════════════════ -->
+<h2 id="members">Members &mdash; <code>/members</code></h2>
+
+<div class="section-intro">Member lifecycle: registration (with optional OTP verification), lookup, and secure contact updates.</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge get">GET</span> <span class="path">/members/</span> <span class="auth-required">Auth required</span></div>
+  <p>List all registered members.</p>
+<pre>curl http://localhost:8000/api/v1/members/ \
+  -H "Authorization: Bearer $TOKEN"</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge post">POST</span> <span class="path">/members/</span> <span class="auth-required">Auth required</span></div>
+  <p>Register a new member. If <code>otp_new_member_email</code> or <code>otp_new_member_sms</code> settings are enabled, the corresponding OTP fields are required (obtained from <code>/members/pre-verify</code>).</p>
+  <table><tr><th>Field</th><th>Type</th><th>Required</th><th>Notes</th></tr>
+    <tr><td>name</td><td>string</td><td>✓</td><td></td></tr>
+    <tr><td>email</td><td>EmailStr</td><td>✓</td><td>Must be unique</td></tr>
+    <tr><td>phone</td><td>string</td><td></td><td>Include country code, e.g. <code>+919876543210</code></td></tr>
+    <tr><td>email_otp</td><td>string (6-digit)</td><td>When policy ON</td><td>From pre-verify flow</td></tr>
+    <tr><td>phone_otp</td><td>string (6-digit)</td><td>When policy ON</td><td>From pre-verify flow</td></tr>
+  </table>
+<pre><span class="comment"># Without OTP (settings off)</span>
+curl -X POST http://localhost:8000/api/v1/members/ \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Alice","email":"alice@example.com","phone":"+919876543210"}'
+
+<span class="comment"># With OTP verification</span>
+curl -X POST http://localhost:8000/api/v1/members/ \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Bob","email":"bob@example.com","phone":"+919000000001","email_otp":"482910","phone_otp":"193842"}'</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge post">POST</span> <span class="path">/members/pre-verify</span> <span class="auth-required">Auth required</span></div>
+  <p>Send an OTP to an email address or phone before registering. Returns <code>dev_otp</code> if no delivery channel is configured (dev mode).</p>
+<pre><span class="comment"># Verify email</span>
+curl -X POST http://localhost:8000/api/v1/members/pre-verify \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"contact":"alice@example.com","purpose":"verify_email"}'
+
+<span class="comment"># Response (dev mode — SMTP not configured)</span>
+{ "delivered": false, "dev_otp": "483921" }
+
+<span class="comment"># Verify phone</span>
+curl -X POST http://localhost:8000/api/v1/members/pre-verify \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"contact":"+919876543210","purpose":"verify_phone"}'</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge post">POST</span> <span class="path">/members/pre-verify/confirm</span> <span class="auth-required">Auth required</span></div>
+  <p>Confirm a pre-registration OTP (consumes it). Used by the UI "Verify" button.</p>
+<pre>curl -X POST http://localhost:8000/api/v1/members/pre-verify/confirm \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"contact":"alice@example.com","purpose":"verify_email","otp_code":"483921"}'</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge post">POST</span> <span class="path">/members/{id}/request-contact-otp</span> <span class="auth-required">Auth required</span></div>
+  <p>Send an OTP to a member's current email <em>and</em> phone before updating their contact info.</p>
+<pre>curl -X POST http://localhost:8000/api/v1/members/42/request-contact-otp \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"member_id":42,"purpose":"update_contact"}'</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge put">PUT</span> <span class="path">/members/{id}/update-contact</span> <span class="auth-required">Auth required</span></div>
+  <p>Update a member's email and/or phone after OTP verification.</p>
+<pre>curl -X PUT http://localhost:8000/api/v1/members/42/update-contact \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"new_email":"alice_new@example.com","new_phone":"+919100000000","otp_code":"382910","purpose":"update_contact"}'</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge delete">DELETE</span> <span class="path">/members/{id}</span> <span class="auth-admin">Admin only</span></div>
+  <p>Permanently delete a member and erase all their loan history.</p>
+
+  <h3>Pre-conditions — both must be true before the delete is allowed</h3>
+  <table>
+    <tr><th>Condition</th><th>What the API checks</th></tr>
+    <tr><td>No active loans</td><td>Member must have returned every borrowed book</td></tr>
+    <tr><td>No unpaid fines</td><td><code>total_unpaid_fines</code> must be 0.00</td></tr>
+  </table>
+
+  <p>If either condition is not met the API returns <strong>409 Conflict</strong> with a descriptive <code>detail</code> message. The member record is left unchanged.</p>
+
+  <h3>What happens on success</h3>
+  <ul>
+    <li>All returned loan records for this member are deleted (satisfies the database FK constraint).</li>
+    <li>The member row is deleted. OTP records cascade-delete automatically.</li>
+  </ul>
+
+<pre>curl -X DELETE http://localhost:8000/api/v1/members/42 \
+  -H "Authorization: Bearer $ADMIN_TOKEN"</pre>
+
+  <h3>Response (200 OK)</h3>
+<pre>{ "detail": "Member deleted successfully." }</pre>
+
+  <h3>Error responses</h3>
+  <table>
+    <tr><th>Status</th><th>Reason</th></tr>
+    <tr><td>404</td><td>Member ID not found</td></tr>
+    <tr><td>409</td><td>Member has active loans — return all books first</td></tr>
+    <tr><td>409</td><td>Member has unpaid fines — clear fines before deleting</td></tr>
+    <tr><td>403</td><td>Caller is not an admin</td></tr>
+  </table>
+</div>
+
+<!-- ══════════════════ BOOKS ══════════════════ -->
+<h2 id="books">Books &amp; Inventory &mdash; <code>/books</code></h2>
+
+<div class="section-intro">Manage book catalog and track per-copy availability. Each physical copy is a separate Book record. Grouped inventory aggregates by ISBN.</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge get">GET</span> <span class="path">/books/</span> <span class="auth-required">Auth required</span></div>
+  <p>List all individual book copies (each row = one physical copy).</p>
+<pre>curl http://localhost:8000/api/v1/books/ -H "Authorization: Bearer $TOKEN"</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge get">GET</span> <span class="path">/books/inventory/grouped</span> <span class="auth-required">Auth required</span></div>
+  <p>Aggregate inventory grouped by ISBN — shows total copies and available copies per title.</p>
+<pre>curl http://localhost:8000/api/v1/books/inventory/grouped -H "Authorization: Bearer $TOKEN"</pre>
+  <h3>Response example</h3>
+<pre>[
+  { "title": "Clean Code", "author": "Robert Martin", "isbn": "9780132350884",
+    "total_copies": 3, "available_copies": 2 }
+]</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge get">GET</span> <span class="path">/books/by-isbn/{isbn}</span> <span class="auth-required">Auth required</span></div>
+  <p>Look up the first book copy by ISBN. Returns <code>null</code> if not found (200 still returned). Used to auto-fill title/author on the Add Book form.</p>
+<pre>curl http://localhost:8000/api/v1/books/by-isbn/9780132350884 \
+  -H "Authorization: Bearer $TOKEN"</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge post">POST</span> <span class="path">/books/</span> <span class="auth-required">Auth required</span></div>
+  <p>Add one or more copies of a book. If the ISBN already exists, the title/author are reused and <code>quantity</code> new available copies are created.</p>
+  <table><tr><th>Field</th><th>Type</th><th>Required</th><th>Notes</th></tr>
+    <tr><td>title</td><td>string</td><td>✓</td><td></td></tr>
+    <tr><td>author</td><td>string</td><td>✓</td><td></td></tr>
+    <tr><td>isbn</td><td>string</td><td>✓</td><td>Any format; stored uppercase</td></tr>
+    <tr><td>quantity</td><td>int</td><td></td><td>Default 1; creates this many copies</td></tr>
+  </table>
+<pre>curl -X POST http://localhost:8000/api/v1/books/ \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Clean Code","author":"Robert Martin","isbn":"9780132350884","quantity":3}'</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge put">PUT</span> <span class="path">/books/by-isbn/{isbn}</span> <span class="auth-admin">Admin only</span></div>
+  <p>Correct book metadata (title, author, ISBN) and/or adjust the total copy count for every copy sharing the given ISBN. All fields are optional — supply only what needs changing.</p>
+  <table><tr><th>Field</th><th>Type</th><th>Required</th><th>Notes</th></tr>
+    <tr><td>title</td><td>string</td><td></td><td>Applied to every copy of this ISBN</td></tr>
+    <tr><td>author</td><td>string</td><td></td><td>Applied to every copy of this ISBN</td></tr>
+    <tr><td>new_isbn</td><td>string</td><td></td><td>Renames the ISBN on all copies</td></tr>
+    <tr><td>new_total_quantity</td><td>int ≥ 1</td><td></td><td>Desired total copy count; must be ≥ number currently on loan</td></tr>
+  </table>
+  <p><strong>Quantity rules:</strong> when reducing, only available (not loaned) copies are removed. The backend rejects a request where <code>new_total_quantity &lt; loaned_copies</code> with HTTP 422.</p>
+<pre>curl -X PUT http://localhost:8000/api/v1/books/by-isbn/9780132350884 \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Clean Code (2nd Ed)","author":"Robert C. Martin","new_total_quantity":5}'</pre>
+  <h3>Response example</h3>
+<pre>{
+  "isbn": "9780132350884",
+  "title": "Clean Code (2nd Ed)",
+  "author": "Robert C. Martin",
+  "total_copies": 5,
+  "available_copies": 3,
+  "loaned_copies": 2
+}</pre>
+  <h3>Error cases</h3>
+  <table>
+    <tr><th>Status</th><th>Cause</th></tr>
+    <tr><td>404</td><td>No books found with that ISBN</td></tr>
+    <tr><td>422</td><td><code>new_total_quantity</code> is less than the number of copies currently on loan</td></tr>
+  </table>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge delete">DELETE</span> <span class="path">/books/by-isbn/{isbn}</span> <span class="auth-admin">Admin only</span></div>
+  <p>Permanently remove all physical copies of a book from the catalog. This operation is only permitted when <strong>zero copies are currently on loan</strong>. Returns 204 No Content on success.</p>
+<pre>curl -X DELETE http://localhost:8000/api/v1/books/by-isbn/9780132350884 \
+  -H "Authorization: Bearer $ADMIN_TOKEN"</pre>
+  <h3>Error cases</h3>
+  <table>
+    <tr><th>Status</th><th>Cause</th></tr>
+    <tr><td>409 Conflict</td><td>One or more copies are currently on loan — return them first</td></tr>
+  </table>
+</div>
+
+<!-- ══════════════════ LOANS ══════════════════ -->
+<h2 id="loans">Loans (Borrow / Return) &mdash; <code>/loans</code></h2>
+
+<div class="section-intro">Circulation desk operations. Borrow checks blacklist and policy (max copies per title) before issuing; return calculates fines and may trigger blacklisting.</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge post">POST</span> <span class="path">/loans/borrow</span> <span class="auth-required">Auth required</span></div>
+  <p>Check out a specific book copy to a member. Auto-runs blacklist sync before issuing.</p>
+<pre>curl -X POST http://localhost:8000/api/v1/loans/borrow \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"member_id":42,"book_id":7}'</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge post">POST</span> <span class="path">/loans/return</span> <span class="auth-required">Auth required</span></div>
+  <p>Return a book. Calculates fine based on overdue days and active policy tiers.</p>
+  <h3>Response</h3>
+<pre>{ "message": "Book returned successfully.", "fine_incurred": 50.0, "member_blacklisted": false }</pre>
+<pre>curl -X POST http://localhost:8000/api/v1/loans/return \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"book_id":7}'</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge get">GET</span> <span class="path">/loans/active</span> <span class="auth-required">Auth required</span></div>
+  <p>List all currently active (not yet returned) loans across all members.</p>
+<pre>curl http://localhost:8000/api/v1/loans/active -H "Authorization: Bearer $TOKEN"</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge get">GET</span> <span class="path">/loans/active/member/{member_id}</span> <span class="auth-required">Auth required</span></div>
+  <p>List active loans for a specific member.</p>
+<pre>curl http://localhost:8000/api/v1/loans/active/member/42 -H "Authorization: Bearer $TOKEN"</pre>
+</div>
+
+<!-- ══════════════════ POLICIES ══════════════════ -->
+<h2 id="policies">Policies &amp; Settings &mdash; <code>/policies</code></h2>
+
+<div class="section-intro">Admin-configurable fine tiers and app-wide settings. Tier changes take effect on the next return or manual sync. Settings changes are immediate.</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge get">GET</span> <span class="path">/policies/tiers</span> <span class="auth-required">Auth required</span></div>
+  <p>List all fine policy tiers, ordered by <code>threshold_days</code>.</p>
+<pre>curl http://localhost:8000/api/v1/policies/tiers -H "Authorization: Bearer $TOKEN"</pre>
+  <h3>Response example</h3>
+<pre>[
+  { "id":1, "label":"Minor late fee", "threshold_days":2, "flat_fine":10.0,
+    "daily_increment":0.0, "triggers_blacklist":false },
+  { "id":5, "label":"Account suspension", "threshold_days":30, "flat_fine":750.0,
+    "daily_increment":50.0, "triggers_blacklist":true }
+]</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge post">POST</span> <span class="path">/policies/tiers</span> <span class="auth-admin">Admin only</span></div>
+<pre>curl -X POST http://localhost:8000/api/v1/policies/tiers \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"label":"Critical overdue","threshold_days":45,"flat_fine":1500,"daily_increment":100,"triggers_blacklist":true}'</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge put">PUT</span> <span class="path">/policies/tiers/{tier_id}</span> <span class="auth-admin">Admin only</span></div>
+<pre>curl -X PUT http://localhost:8000/api/v1/policies/tiers/1 \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"flat_fine":15,"triggers_blacklist":false}'</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge delete">DELETE</span> <span class="path">/policies/tiers/{tier_id}</span> <span class="auth-admin">Admin only</span></div>
+<pre>curl -X DELETE http://localhost:8000/api/v1/policies/tiers/1 \
+  -H "Authorization: Bearer $ADMIN_TOKEN"</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge get">GET</span> <span class="path">/policies/settings</span> <span class="auth-required">Auth required</span></div>
+  <p>List all application settings.</p>
+  <table><tr><th>Key</th><th>Default</th><th>Description</th></tr>
+    <tr><td>max_copies_per_title</td><td>1</td><td>Max simultaneous copies of same ISBN per member</td></tr>
+    <tr><td>otp_new_member_email</td><td>0</td><td>Require email OTP on registration (0=off, 1=on)</td></tr>
+    <tr><td>otp_new_member_sms</td><td>0</td><td>Require phone OTP on registration (0=off, 1=on)</td></tr>
+  </table>
+<pre>curl http://localhost:8000/api/v1/policies/settings -H "Authorization: Bearer $TOKEN"</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge put">PUT</span> <span class="path">/policies/settings/{key}</span> <span class="auth-admin">Admin only</span></div>
+<pre><span class="comment"># Enable email OTP for new member registration</span>
+curl -X PUT http://localhost:8000/api/v1/policies/settings/otp_new_member_email \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"setting_value":1}'
+
+<span class="comment"># Set max copies per title to 2</span>
+curl -X PUT http://localhost:8000/api/v1/policies/settings/max_copies_per_title \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"setting_value":2}'</pre>
+</div>
+
+<!-- ══════════════════ ADMIN ══════════════════ -->
+<h2 id="admin">Admin Operations &mdash; <code>/admin</code></h2>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge post">POST</span> <span class="path">/admin/sync-blacklist</span> <span class="auth-admin">Admin only</span></div>
+  <p>Manually re-evaluate all active loans against current policy tiers and suspend any members who have crossed a blacklist threshold. This runs automatically on every book return; use this button to apply tier changes retroactively.</p>
+<pre>curl -X POST http://localhost:8000/api/v1/admin/sync-blacklist \
+  -H "Authorization: Bearer $ADMIN_TOKEN"</pre>
+  <h3>Response</h3>
+<pre>{ "message": "Successfully updated blacklists. 2 new members suspended." }</pre>
+</div>
+
+<!-- ══════════════════ STAFF ══════════════════ -->
+<h2 id="staff">Staff Management &mdash; <code>/staff</code></h2>
+
+<div class="section-intro">All endpoints are admin-only. Manage library staff accounts (create, update role/password/active status, delete).</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge get">GET</span> <span class="path">/staff/</span> <span class="auth-admin">Admin only</span></div>
+<pre>curl http://localhost:8000/api/v1/staff/ -H "Authorization: Bearer $ADMIN_TOKEN"</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge post">POST</span> <span class="path">/staff/</span> <span class="auth-admin">Admin only</span></div>
+<pre>curl -X POST http://localhost:8000/api/v1/staff/ \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"username":"jane_staff","password":"Secret123","role":"staff"}'</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge put">PUT</span> <span class="path">/staff/{user_id}</span> <span class="auth-admin">Admin only</span></div>
+<pre><span class="comment"># Deactivate a staff account</span>
+curl -X PUT http://localhost:8000/api/v1/staff/3 \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"is_active":false}'
+
+<span class="comment"># Reset password</span>
+curl -X PUT http://localhost:8000/api/v1/staff/3 \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"password":"NewSecure456"}'
+
+<span class="comment"># Promote to admin</span>
+curl -X PUT http://localhost:8000/api/v1/staff/3 \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"role":"admin"}'</pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge delete">DELETE</span> <span class="path">/staff/{user_id}</span> <span class="auth-admin">Admin only</span></div>
+<pre>curl -X DELETE http://localhost:8000/api/v1/staff/3 -H "Authorization: Bearer $ADMIN_TOKEN"</pre>
+</div>
+
+<!-- ══════════════════ UTILITY ══════════════════ -->
+<h2 id="utility">Utility &amp; Logging &mdash; <code>/health</code>, <code>/logs</code></h2>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge get">GET</span> <span class="path">/health</span></div>
+<pre>curl http://localhost:8000/api/v1/health
+<span class="comment"># { "status": "ok" }</span></pre>
+</div>
+
+<div class="endpoint-block">
+  <div class="endpoint-title"><span class="badge post">POST</span> <span class="path">/logs/frontend</span></div>
+  <p>Receives structured log messages from the frontend. Writes them to the same backend log files, tagged with <code>[FRONTEND]</code>. Called automatically by <code>src/lib/logger.ts</code>.</p>
+<pre>curl -X POST http://localhost:8000/api/v1/logs/frontend \
+  -H "Content-Type: application/json" \
+  -d '{"level":"warn","message":"Book borrow failed — member suspended"}'</pre>
+</div>
+
+<!-- ══════════════════ ERRORS ══════════════════ -->
+<h2 id="errors">Error Reference</h2>
+<table>
+  <tr><th>HTTP Code</th><th>When</th><th>Example detail</th></tr>
+  <tr><td>400</td><td>Validation failure, duplicate email, invalid OTP</td><td><code>"Email already registered"</code></td></tr>
+  <tr><td>401</td><td>Missing/invalid/expired JWT</td><td><code>"Invalid or expired token"</code></td></tr>
+  <tr><td>403</td><td>Staff accessing admin endpoint; suspended member borrowing</td><td><code>"Admin access required"</code></td></tr>
+  <tr><td>404</td><td>Member / book / tier not found</td><td><code>"Member does not exist."</code></td></tr>
+  <tr><td>422</td><td>Pydantic schema validation error (malformed body)</td><td>Array of field error objects</td></tr>
+  <tr><td>500</td><td>Unhandled exception (logged as CRITICAL in audit log)</td><td><code>"ExceptionType: message"</code></td></tr>
+</table>
+<p>All error responses follow: <code>{"detail": "&lt;message&gt;"}</code></p>
+
+<!-- ══════════════════ SETUP ══════════════════ -->
+<h2 id="setup">Quick-start &amp; Auth Flow</h2>
+
+<h3>1 — Get a token</h3>
+<pre><span class="comment"># Store the token in an env var for convenience</span>
+TOKEN=$(curl -s -X POST http://localhost:8000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin123","role":"admin"}' \
+  | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
+echo $TOKEN</pre>
+
+<h3>2 — Register a member (no OTP)</h3>
+<pre>curl -X POST http://localhost:8000/api/v1/members/ \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Ravi Kumar","email":"ravi@example.com","phone":"+919876543210"}'</pre>
+
+<h3>3 — Add a book and borrow it</h3>
+<pre><span class="comment"># Add book, capture book id</span>
+BOOK_ID=$(curl -s -X POST http://localhost:8000/api/v1/books/ \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"The Pragmatic Programmer","author":"Hunt & Thomas","isbn":"9780135957059","quantity":2}' \
+  | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
+
+<span class="comment"># Borrow — replace 1 with the actual member id</span>
+curl -X POST http://localhost:8000/api/v1/loans/borrow \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d "{\"member_id\":1,\"book_id\":$BOOK_ID}"</pre>
+
+<h3>4 — Interactive API docs (Swagger UI)</h3>
+<p>Open <strong>http://localhost:8000/docs</strong> in a browser. Click <em>Authorize</em>, paste the token in the <code>HTTPBearer</code> field, then try any endpoint interactively. Alternatively use <strong>http://localhost:8000/redoc</strong> for the ReDoc view.</p>
+
+<h3>Log files</h3>
+<table>
+  <tr><th>File</th><th>Contains</th></tr>
+  <tr><td><code>logs/library_audit.log</code></td><td>Combined backend + frontend logs (full audit trail)</td></tr>
+  <tr><td><code>backend/logs/backend.log</code></td><td>Backend-only logs</td></tr>
+  <tr><td><code>frontend/logs/frontend.log</code></td><td>Frontend events forwarded to backend</td></tr>
+</table>
+
+</div>
+</body>
+</html>

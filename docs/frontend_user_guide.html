@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Neighborhood Library Hub — Staff &amp; Admin User Guide</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; font-size: 14px; color: #1e293b; line-height: 1.65; background: #f8fafc; }
+  .page { max-width: 960px; margin: 0 auto; padding: 40px 32px; background: #fff; }
+  h1 { font-size: 28px; font-weight: 700; color: #1e40af; margin-bottom: 4px; }
+  .subtitle { color: #64748b; font-size: 14px; margin-bottom: 32px; }
+  h2 { font-size: 20px; font-weight: 700; color: #1e293b; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 2px solid #e2e8f0; }
+  h3 { font-size: 15px; font-weight: 700; color: #334155; margin: 20px 0 8px; }
+  p { margin-bottom: 10px; }
+  code { font-family: monospace; font-size: 12.5px; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; }
+  ul, ol { margin: 6px 0 12px 22px; }
+  li { margin-bottom: 5px; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 20px; font-size: 13px; }
+  th { background: #f1f5f9; text-align: left; padding: 9px 12px; font-weight: 600; color: #475569; border: 1px solid #e2e8f0; }
+  td { padding: 8px 12px; border: 1px solid #e2e8f0; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .role-badge { display: inline-block; padding: 2px 9px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+  .staff  { background: #dbeafe; color: #1e40af; }
+  .admin  { background: #fef3c7; color: #92400e; }
+  .both   { background: #f0fdf4; color: #166534; }
+  .callout { padding: 12px 16px; border-radius: 8px; margin: 12px 0 18px; }
+  .callout-info  { background: #eff6ff; border-left: 4px solid #3b82f6; }
+  .callout-warn  { background: #fffbeb; border-left: 4px solid #f59e0b; }
+  .callout-tip   { background: #f0fdf4; border-left: 4px solid #22c55e; }
+  .tab-card { border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 28px; overflow: hidden; }
+  .tab-header { background: #1e40af; color: white; padding: 14px 20px; display: flex; align-items: center; gap: 10px; }
+  .tab-header h2 { color: white; border-bottom: none; margin: 0; font-size: 17px; }
+  .tab-body { padding: 20px 24px; }
+  .tab-icon { font-size: 20px; }
+  .step { display: flex; gap: 14px; margin-bottom: 14px; }
+  .step-num { width: 28px; height: 28px; border-radius: 50%; background: #3b82f6; color: white; font-weight: 700; font-size: 13px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .step-content { flex: 1; }
+  .toc { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px 20px; margin: 24px 0 32px; }
+  .toc h3 { margin: 0 0 10px; font-size: 14px; color: #475569; }
+  .toc a { color: #3b82f6; text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  .toc ul { list-style: none; margin: 0; }
+  .toc li { margin-bottom: 5px; font-size: 13px; }
+  .access-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+  @media print {
+    body { background: white; }
+    .page { max-width: 100%; padding: 20px; }
+    .tab-card { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>Neighborhood Library Hub</h1>
+<p class="subtitle">Staff &amp; Admin User Guide &mdash; How to use every tab in the application</p>
+
+<div class="toc">
+  <h3>Tabs in this guide</h3>
+  <ul>
+    <li>🔐 <a href="#login">Logging In</a></li>
+    <li>📊 <a href="#overview">Overview tab</a></li>
+    <li>👥 <a href="#members">Members &amp; Returns tab</a></li>
+    <li>📚 <a href="#stocks">Inventory &amp; History tab</a></li>
+    <li>📖 <a href="#borrow">Borrow Desk tab</a></li>
+    <li>➕ <a href="#addbook">Add Book tab</a></li>
+    <li>⚙️ <a href="#admin-policies">Admin Policies tab</a> (Admin only)</li>
+    <li>🛡️ <a href="#staff-mgmt">Staff Management tab</a> (Admin only)</li>
+    <li>🔒 <a href="#security">Session Security</a></li>
+  </ul>
+</div>
+
+<div class="callout callout-info">
+<strong>Two roles:</strong>
+<span class="role-badge staff">STAFF</span> can perform day-to-day library operations — register members, borrow, return, update contacts, add books.
+<span class="role-badge admin">ADMIN</span> has all staff capabilities <em>plus</em> policy management, staff account management, and system settings.
+</div>
+
+<!-- ══════════════ LOGIN ══════════════ -->
+<h2 id="login">🔐 Logging In</h2>
+
+<div class="step"><div class="step-num">1</div><div class="step-content">Open <code>http://localhost:3000</code> (or your deployed URL).</div></div>
+<div class="step"><div class="step-num">2</div><div class="step-content">Select your role — <strong>Staff</strong> or <strong>Admin</strong>.</div></div>
+<div class="step"><div class="step-num">3</div><div class="step-content">Enter your username and password, then click <strong>Sign In</strong>.</div></div>
+<div class="step"><div class="step-num">4</div><div class="step-content">You will land on the main dashboard. Your role badge appears in the top-right corner.</div></div>
+
+<div class="callout callout-warn">
+<strong>Session rules:</strong> Your session is stored only for the current browser tab. Refreshing the page or closing the tab always requires you to log in again. Admin accounts are automatically locked after <strong>3 minutes of inactivity</strong>.
+</div>
+
+<!-- ══════════════ OVERVIEW ══════════════ -->
+<div class="tab-card">
+<div class="tab-header">
+  <span class="tab-icon">📊</span>
+  <h2 id="overview">Overview Tab</h2>
+  <span class="role-badge both" style="margin-left:auto">Staff &amp; Admin</span>
+</div>
+<div class="tab-body">
+
+<p>The default landing tab after login. Provides a live snapshot of the entire library at a glance.</p>
+
+<h3>Summary Cards</h3>
+<p>Four stat cards at the top update every time data is refreshed:</p>
+<table>
+  <tr><th>Card</th><th>Shows</th></tr>
+  <tr><td>Total Books</td><td>Total physical copies in the catalog (all ISBNs, all copies)</td></tr>
+  <tr><td>Members</td><td>Total registered members</td></tr>
+  <tr><td>Active Loans</td><td>Number of books currently borrowed across all members</td></tr>
+  <tr><td>Overdue</td><td>Books past their due date — shown in red when non-zero</td></tr>
+</table>
+
+<h3>Recently Borrowed</h3>
+<p>A live feed of the most recent borrowing activity. Rows are grouped by ISBN and borrow date — if the same title was borrowed by the same member on the same day, a single row appears with a <em>"N×"</em> badge showing how many copies were taken together. This keeps the feed clean when a member checks out multiple copies of the same title in one visit.</p>
+
+<h3>Overdue &amp; Fines Panel</h3>
+<p>Lists every active overdue loan with the borrower name, book title, days overdue, and current fine amount. Use this panel for daily follow-up calls to members.</p>
+
+</div>
+</div>
+
+<!-- ══════════════ MEMBERS ══════════════ -->
+<div class="tab-card">
+<div class="tab-header">
+  <span class="tab-icon">👥</span>
+  <h2 id="members">Members &amp; Returns Tab</h2>
+  <span class="role-badge both" style="margin-left:auto">Staff &amp; Admin</span>
+</div>
+<div class="tab-body">
+
+<p>This is the primary day-to-day operations tab. It is split into two panels: <strong>Register Member</strong> (left) and <strong>Member Lookup &amp; Returns</strong> (right).</p>
+
+<h3>Registering a New Member</h3>
+<ol>
+  <li>Fill in <strong>Full Name</strong> and <strong>Email</strong> (required).</li>
+  <li>Select the country code from the flag dropdown and enter the local phone number (optional).</li>
+  <li>
+    <strong>If OTP verification is enabled</strong> (set by Admin in Policies):
+    <ul>
+      <li>Click <strong>Send OTP</strong> next to the email field — an OTP is sent to the email address.</li>
+      <li>Enter the 6-digit OTP in the box that appears, then click <strong>Verify</strong>. The button turns green (<em>Verified ✓</em>).</li>
+      <li>Repeat for the phone field if phone OTP is also enabled.</li>
+      <li><strong>Dev mode:</strong> If SMTP/SMS is not configured, the OTP is shown in an amber box directly on screen — enter it to proceed.</li>
+    </ul>
+  </li>
+  <li>Click <strong>Register</strong>. The system assigns a unique Member ID (code) and shows a success toast.</li>
+</ol>
+
+<div class="callout callout-info">
+<strong>Real-time duplicate check:</strong> As you type, the form instantly checks whether the email or phone number is already registered. If a match is found, a red <em>"already in use"</em> message appears below the field, the <strong>Send OTP</strong> button is disabled, and the <strong>Register</strong> button is greyed out. This prevents accidental duplicate registrations without needing to submit the form.
+</div>
+
+<div class="callout callout-tip">
+The Send OTP button changes to <strong>Resend OTP</strong> (amber) after the first send — click it to get a fresh code if the member did not receive the first one. OTPs expire in 10 minutes.
+</div>
+
+<h3>Updating a Member's Email or Phone</h3>
+<p>Members may need their contact details corrected. This is done in the <strong>Update Member Contact</strong> section (scroll down in the Members tab).</p>
+<ol>
+  <li>Search for the member by name or Member ID.</li>
+  <li>Click their name in the results list to select them.</li>
+  <li>Click <strong>Send OTP</strong> — an OTP is sent to the member's <em>current</em> email and phone.</li>
+  <li>Enter the 6-digit OTP in the field that appears, then click <strong>Verify OTP</strong>.</li>
+  <li>Once verified, a form appears to enter the new email and/or new phone number. Leave blank to keep the current value.</li>
+  <li>Click <strong>Confirm Update</strong>.</li>
+</ol>
+
+<h3>Returning Books</h3>
+<p>In the <strong>Member Lookup &amp; Returns</strong> panel (right side):</p>
+<ol>
+  <li>Search for the member who is returning books (by name or Member ID).</li>
+  <li>Click on the member in the dropdown — their active loans appear below, grouped by title and due date.</li>
+  <li>Each row represents one borrowing group (same ISBN, same due date). The row shows the title, due date, and total copies currently out.</li>
+  <li>Use the <strong>−</strong> / <strong>+</strong> stepper to select how many copies to return (default: all).</li>
+  <li>Click <strong>Check In (N)</strong> to return exactly N copies of that title.</li>
+  <li>A toast message shows the result:
+    <ul>
+      <li><em>"Book returned. No fine due."</em> — returned on time.</li>
+      <li><em>"Book returned. Fine: ₹XX."</em> — overdue; fine calculated only for the copies being returned now.</li>
+      <li><em>"Member has been suspended."</em> — blacklist threshold crossed.</li>
+    </ul>
+  </li>
+</ol>
+
+<div class="callout callout-info">
+<strong>Partial returns:</strong> If a member borrowed 3 copies of the same title and wants to return only 2, set the stepper to 2 and click Check In. The fine is calculated for those 2 copies only. The remaining copy stays on loan and its fine continues to accrue separately.
+</div>
+
+<div class="callout callout-info">
+<strong>Same title, different dates:</strong> If a member borrowed the same ISBN on two separate occasions (different due dates), each occasion appears as its own row. This ensures fines are calculated correctly per loan period.
+</div>
+
+<div class="callout callout-warn">
+<strong>Blacklisted members</strong> cannot borrow new books until an admin manually reviews and lifts their suspension. Their name shows a red <em>(BLACKLISTED)</em> badge in search results.
+</div>
+
+<h3 style="display:flex;align-items:center;gap:8px"><span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:700">ADMIN</span> Deleting a Member</h3>
+<p>When logged in as Admin, a red <strong>Delete Member</strong> button (user-X icon) appears in the member card header after selecting a member via the Lookup &amp; Returns search. Staff users do not see this button.</p>
+
+<ol>
+  <li>Search for the member in the <strong>Member Lookup &amp; Returns</strong> panel and click their name.</li>
+  <li>Click <strong>Delete Member</strong> — a confirmation dialog appears.</li>
+  <li>Confirm to permanently remove the member and all their loan history.</li>
+</ol>
+
+<h3>Deletion is blocked when</h3>
+<table>
+  <tr><th>Condition</th><th>What to do first</th></tr>
+  <tr><td>Member has books currently on loan</td><td>Use the <strong>Check In</strong> buttons on their active loan list to return all books</td></tr>
+  <tr><td>Member has unpaid fines (total &gt; ₹0)</td><td>An admin must waive or clear the balance via the Admin Policies tab before deletion is allowed</td></tr>
+</table>
+
+<div class="callout callout-warn">
+Deletion is <strong>permanent and irreversible</strong>. The member record and all their historical loan records are erased. Books that were previously borrowed and returned are not affected.
+</div>
+
+</div>
+</div>
+
+<!-- ══════════════ STOCKS ══════════════ -->
+<div class="tab-card">
+<div class="tab-header">
+  <span class="tab-icon">📚</span>
+  <h2 id="stocks">Inventory &amp; History Tab</h2>
+  <span class="role-badge both" style="margin-left:auto">Staff &amp; Admin</span>
+</div>
+<div class="tab-body">
+
+<p>A full view of all active loans across the library, plus a master inventory snapshot grouped by ISBN. Admins additionally see catalog management controls directly in the inventory table.</p>
+
+<h3>Viewing Active Loans</h3>
+<p>The top table shows every book that is currently borrowed: book title, ISBN, borrower name, Member ID, and a coloured due-date badge.</p>
+<ul>
+  <li><strong>Green badge</strong> — due in future (e.g. "5 days left").</li>
+  <li><strong>Red badge</strong> — overdue (e.g. "Overdue by 3 days").</li>
+</ul>
+
+<h3>Filtering</h3>
+<table>
+  <tr><th>Filter option</th><th>Shows</th></tr>
+  <tr><td>All Active</td><td>Every currently borrowed book</td></tr>
+  <tr><td>All Overdue</td><td>Books past their due date</td></tr>
+  <tr><td>Overdue &gt; 2 / 5 / 10 / 15 / 30 days</td><td>Progressive severity filters</td></tr>
+</table>
+
+<h3>Master Inventory Stock</h3>
+<p>The bottom table shows every ISBN group: title, author, ISBN, and an availability badge (<em>available / total</em>). An amber "N on loan" note appears when copies are currently borrowed.</p>
+
+<h3 style="display:flex;align-items:center;gap:8px"><span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:700">ADMIN</span> Book Catalog Management</h3>
+<p>When logged in as Admin, an <strong>Actions</strong> column appears in the Master Inventory table. Staff users do not see this column.</p>
+
+<div class="step"><div class="step-num">✏</div><div class="step-content"><strong>Edit (pencil icon)</strong> — opens an inline edit row beneath the book. Four fields are shown: Title, Author, ISBN, and Total Copies.</div></div>
+<div class="step"><div class="step-num">🗑</div><div class="step-content"><strong>Delete (trash icon)</strong> — permanently removes all copies of that book. Greyed out and blocked while any copy is on loan; hover the button to see a tooltip with the loan count.</div></div>
+
+<h3>Editing a book — rules</h3>
+<table>
+  <tr><th>Field</th><th>What changes</th></tr>
+  <tr><td>Title / Author</td><td>Updated on every physical copy sharing that ISBN</td></tr>
+  <tr><td>ISBN</td><td>Renamed on every copy — use to fix a typo in an ISBN</td></tr>
+  <tr><td>Total Copies</td><td>
+    <strong>Increasing</strong>: adds new available copies.<br>
+    <strong>Decreasing</strong>: removes available copies only; loaned copies are never deleted.<br>
+    The input minimum is locked to the number currently on loan — you cannot go below it.
+  </td></tr>
+</table>
+
+<div class="callout callout-warn">
+<strong>Reducing quantity example:</strong> a book has 5 copies total and 2 are on loan. Setting Total Copies to 3 removes 2 available copies, leaving 3 total (2 on loan + 1 available). Setting it to 1 would be blocked — minimum is 2.
+</div>
+
+<h3>Use cases</h3>
+<ul>
+  <li>Weekly check: filter <em>All Overdue</em> and contact borrowers.</li>
+  <li>Chasing high-risk loans: filter <em>Overdue &gt; 10 days</em> before running blacklist sync.</li>
+  <li>Search bar: type a member name or book title to narrow the active loans list.</li>
+  <li>Admin: correct a mis-typed title or ISBN entered by staff.</li>
+  <li>Admin: reduce stock count when a physical copy is lost or damaged (and already returned).</li>
+  <li>Admin: remove a book from the catalog entirely once all copies are returned.</li>
+</ul>
+
+<div class="callout callout-tip">
+The Return button on the active loans table lets you process returns directly from this tab — you do not need to go back to the Members tab.
+</div>
+
+</div>
+</div>
+
+<!-- ══════════════ BORROW ══════════════ -->
+<div class="tab-card">
+<div class="tab-header">
+  <span class="tab-icon">📖</span>
+  <h2 id="borrow">Borrow Desk Tab</h2>
+  <span class="role-badge both" style="margin-left:auto">Staff &amp; Admin</span>
+</div>
+<div class="tab-body">
+
+<p>Issue books to a registered member — supports borrowing multiple titles and multiple copies of the same title in a single checkout session.</p>
+
+<h3>Step-by-step borrowing</h3>
+<div class="step"><div class="step-num">1</div><div class="step-content">Start typing in the <strong>Member</strong> search box and select the member from the dropdown. A green confirmation chip shows the selected member and their ID.</div></div>
+<div class="step"><div class="step-num">2</div><div class="step-content">Select a title from the <strong>Add Book to Selection</strong> dropdown — only available titles are listed. Each option shows the available copy count. Click <strong>+ Add</strong> to put it in the selection table.</div></div>
+<div class="step"><div class="step-num">3</div><div class="step-content"><strong>To borrow more than one copy of the same title:</strong> select the same title again and click <strong>+ Add Copy</strong>, or use the <strong>+</strong> stepper in the selection table. The copy count updates in place — there is no duplicate row.</div></div>
+<div class="step"><div class="step-num">4</div><div class="step-content">Repeat step 2–3 for any additional titles. Each ISBN appears as one row in the selection table with its copy count.</div></div>
+<div class="step"><div class="step-num">5</div><div class="step-content">Click <strong>Confirm Checkout — N Books</strong>. All selected copies are issued at once. A success toast confirms the number of books checked out.</div></div>
+
+<div class="callout callout-info">
+The policy badge in the header (e.g. <em>"Max 2 copies / title / member"</em>) shows the current <code>max_copies_per_title</code> setting. The <strong>+</strong> stepper is disabled once you reach this limit or the available stock for that ISBN is exhausted — whichever comes first.
+</div>
+
+<h3>When a borrow is rejected</h3>
+<table>
+  <tr><th>Reason</th><th>Message shown</th></tr>
+  <tr><td>Member is blacklisted (suspended)</td><td>"Account suspended due to unpaid fines or severe overdues."</td></tr>
+  <tr><td>No copies available for a title in the cart</td><td>"Only N copies of [title] available — checkout aborted."</td></tr>
+  <tr><td>Max copies limit exceeded for a title</td><td>"Policy: max N copies of the same title per member."</td></tr>
+</table>
+
+<div class="callout callout-info">
+The borrow operation automatically runs a <strong>blacklist sync</strong> before issuing — so any overdue loans that have crossed suspension thresholds are acted on immediately, even if the admin has not yet clicked "Scan &amp; Enforce".
+</div>
+
+</div>
+</div>
+
+<!-- ══════════════ ADD BOOK ══════════════ -->
+<div class="tab-card">
+<div class="tab-header">
+  <span class="tab-icon">➕</span>
+  <h2 id="addbook">Add Book Tab</h2>
+  <span class="role-badge both" style="margin-left:auto">Staff &amp; Admin</span>
+</div>
+<div class="tab-body">
+
+<p>Add new physical copies to the library catalog.</p>
+
+<h3>Adding a book</h3>
+<div class="step"><div class="step-num">1</div><div class="step-content">Type the <strong>ISBN</strong>. If the ISBN is already in the catalog, the title and author fields auto-fill (useful when adding extra copies).</div></div>
+<div class="step"><div class="step-num">2</div><div class="step-content">Fill in <strong>Title</strong> and <strong>Author</strong> if not auto-filled.</div></div>
+<div class="step"><div class="step-num">3</div><div class="step-content">Set <strong>Quantity</strong> — how many physical copies you are adding. Default is 1.</div></div>
+<div class="step"><div class="step-num">4</div><div class="step-content">Click <strong>Add to Catalog</strong>. Each copy is tracked as a separate record with its own availability state.</div></div>
+
+<div class="callout callout-tip">
+When adding extra copies of an existing title, the ISBN lookup will auto-fill the title/author. You only need to set the quantity. The system creates the requested number of new "available" book records.
+</div>
+
+</div>
+</div>
+
+<!-- ══════════════ ADMIN POLICIES ══════════════ -->
+<div class="tab-card">
+<div class="tab-header">
+  <span class="tab-icon">⚙️</span>
+  <h2 id="admin-policies">Admin Policies Tab</h2>
+  <span class="role-badge admin" style="margin-left:auto">Admin only</span>
+</div>
+<div class="tab-body">
+
+<p>Configure overdue fine tiers and application-wide settings. Changes take effect on the next borrow/return or manual sync.</p>
+
+<h3>Fine Policy Tiers</h3>
+<p>A "tier" defines what happens when a loan has been overdue for at least a certain number of days. Only the <em>highest</em> matching tier applies — they do not stack.</p>
+<table>
+  <tr><th>Field</th><th>Description</th></tr>
+  <tr><td>Label</td><td>Descriptive name (e.g. "Minor late fee", "Account suspension")</td></tr>
+  <tr><td>Overdue ≥ (days)</td><td>Threshold at which this tier activates</td></tr>
+  <tr><td>Flat Fine (₹)</td><td>One-time charge when this tier is first crossed</td></tr>
+  <tr><td>+ Per Extra Day (₹)</td><td>Additional daily charge beyond the threshold</td></tr>
+  <tr><td>Blacklist?</td><td>If checked, the member is suspended when this tier activates</td></tr>
+</table>
+
+<h3>Default tiers (pre-seeded)</h3>
+<table>
+  <tr><th>Label</th><th>Days</th><th>Flat</th><th>Daily</th><th>Suspend?</th></tr>
+  <tr><td>Minor late fee</td><td>2</td><td>₹10</td><td>—</td><td>No</td></tr>
+  <tr><td>Extended overdue</td><td>5</td><td>₹50</td><td>₹20/day</td><td>No</td></tr>
+  <tr><td>Severe overdue</td><td>10</td><td>₹150</td><td>₹25/day</td><td>No</td></tr>
+  <tr><td>Pre-suspension warning</td><td>15</td><td>₹300</td><td>₹30/day</td><td>Yes</td></tr>
+  <tr><td>Account suspension</td><td>30</td><td>₹750</td><td>₹50/day</td><td>Yes</td></tr>
+</table>
+
+<p>You can edit, delete, or add any tier. To create a lenient policy, remove the blacklist tiers. To create a strict policy, lower the thresholds.</p>
+
+<h3>Scan &amp; Enforce</h3>
+<p>Click <strong>Scan &amp; Enforce</strong> to immediately re-evaluate all active loans against the current tiers. Use this after changing tier values to apply them retroactively to already-overdue loans.</p>
+
+<h3>General Settings</h3>
+<table>
+  <tr><th>Setting</th><th>Values</th><th>Purpose</th></tr>
+  <tr><td>Max copies per title</td><td>Integer ≥ 1</td><td>Prevents one member from borrowing multiple copies of the same book</td></tr>
+  <tr><td>OTP verification (email)</td><td>0 = Off, 1 = On</td><td>Require email OTP when registering a new member</td></tr>
+  <tr><td>OTP verification (phone)</td><td>0 = Off, 1 = On</td><td>Require phone OTP when registering a new member</td></tr>
+</table>
+
+<div class="callout callout-warn">
+Turning on OTP verification requires SMTP (email) or 2Factor.in / Fast2SMS (phone) to be configured in the backend <code>.env</code> file. In dev mode, the OTP code appears on screen. See the Backend API Guide for setup details.
+</div>
+
+</div>
+</div>
+
+<!-- ══════════════ STAFF MGMT ══════════════ -->
+<div class="tab-card">
+<div class="tab-header">
+  <span class="tab-icon">🛡️</span>
+  <h2 id="staff-mgmt">Staff Management Tab</h2>
+  <span class="role-badge admin" style="margin-left:auto">Admin only</span>
+</div>
+<div class="tab-body">
+
+<p>Create and manage library staff accounts. The admin account itself cannot be deleted from this screen.</p>
+
+<h3>Creating a staff account</h3>
+<ol>
+  <li>Enter a <strong>Username</strong> (min 3 characters).</li>
+  <li>Enter a <strong>Password</strong> (min 6 characters).</li>
+  <li>Select the <strong>Role</strong>: Staff or Admin.</li>
+  <li>Click <strong>Create</strong>.</li>
+</ol>
+
+<h3>Managing existing accounts</h3>
+<table>
+  <tr><th>Action</th><th>How</th></tr>
+  <tr><td>Reset password</td><td>Enter a new password in the password field and click Save.</td></tr>
+  <tr><td>Change role (staff ↔ admin)</td><td>Select the new role from the dropdown and save.</td></tr>
+  <tr><td>Deactivate (temporarily suspend)</td><td>Toggle the Active switch to Off. The account is locked but not deleted.</td></tr>
+  <tr><td>Reactivate</td><td>Toggle the Active switch back to On.</td></tr>
+  <tr><td>Delete permanently</td><td>Click the trash icon. This cannot be undone.</td></tr>
+</table>
+
+<div class="callout callout-warn">
+Deactivating your own account is not prevented by the UI — make sure at least one admin account remains active at all times.
+</div>
+
+</div>
+</div>
+
+<!-- ══════════════ SECURITY ══════════════ -->
+<h2 id="security">🔒 Session Security</h2>
+
+<table>
+  <tr><th>Rule</th><th>Detail</th></tr>
+  <tr><td>Session storage</td><td>Token is stored in <code>sessionStorage</code> — it is never written to <code>localStorage</code> or cookies. Closing the tab clears it immediately.</td></tr>
+  <tr><td>Page refresh clears session</td><td>Any browser refresh forces re-login. This is intentional — it prevents session hijacking if a machine is left unattended and refreshed.</td></tr>
+  <tr><td>Admin auto-lock</td><td>Admin sessions automatically lock after 3 minutes of no mouse or keyboard activity. Staff sessions do not have this restriction.</td></tr>
+  <tr><td>Token expiry</td><td>JWT tokens expire after 8 hours. After expiry, all API calls return 401 and the user is redirected to login.</td></tr>
+</table>
+
+<div class="callout callout-tip">
+<strong>Best practice:</strong> Always click <strong>Sign Out</strong> (top-right) when leaving the workstation, rather than simply closing the browser. This explicitly clears the session and logs the event.
+</div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# ── Development / testing extras (not needed in Docker production image) ─────
+# Usage: pip install -r requirements-dev.txt
+-r requirements.txt
+aiosqlite>=0.20.0
+pytest>=8.2.2
+pytest-asyncio>=0.23.7
