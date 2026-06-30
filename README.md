@@ -290,7 +290,23 @@ The database will be available at `localhost:5432` with the credentials from you
 
 **Option B2 — Use a locally installed PostgreSQL:**
 
+**Follow steps3 its covered under it**
+Use whatever username, password, and database name you like — just match them in `backend/.env` in the next step.
+
+### Step 3 — Backend setup
+
 ```bash
+# Create the Python environment (Python 3.11+ works; 3.14 is what was developed on)
+conda create -n library-backend python=3.14 -y
+conda activate library-backend
+
+cd library-hub/backend
+
+# 1. Install conda-managed packages first (PostgreSQL client + asyncpg binary)
+#    postgresql  -> provides the psql CLI tool and the libpq headers asyncpg needs
+#    asyncpg     -> pre-built binary from conda-forge; avoids compiler issues on WSL
+```bash
+conda install -c conda-forge --file conda-packages.txt
 psql -U postgres
 ```
 
@@ -299,22 +315,6 @@ CREATE USER library_user WITH PASSWORD 'choose_a_strong_password';
 CREATE DATABASE library_db OWNER library_user;
 \q
 ```
-
-Use whatever username, password, and database name you like — just match them in `backend/.env` in the next step.
-
-### Step 3 — Backend setup
-
-```bash
-# Create the Python environment (Python 3.11+ works; 3.14 is what was developed on)
-conda create -n library-backend python=3.11 -y
-conda activate library-backend
-
-cd library-hub/backend
-
-# 1. Install conda-managed packages first (PostgreSQL client + asyncpg binary)
-#    postgresql  -> provides the psql CLI tool and the libpq headers asyncpg needs
-#    asyncpg     -> pre-built binary from conda-forge; avoids compiler issues on WSL
-conda install --file conda-packages.txt -c conda-forge
 
 # 2. Install remaining Python dependencies via pip
 pip install -r requirements-dev.txt
