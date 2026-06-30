@@ -1,0 +1,9 @@
+# Conda packages for the library-frontend environment
+# Install with: conda install --file conda-packages.txt -c conda-forge
+#
+# nodejs — JavaScript runtime; conda-forge ships the LTS binary for Linux/WSL.
+#           npm is bundled with nodejs, so no separate npm package is needed.
+#           All project JS dependencies (Next.js, React, Tailwind, etc.) are
+#           installed afterwards via:  npm install
+
+nodejs=20

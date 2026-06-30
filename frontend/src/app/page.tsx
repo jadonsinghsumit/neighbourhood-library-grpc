@@ -252,61 +252,77 @@ function Dashboard() {
     const contact = purpose === "verify_email" ? memberForm.email : regPhoneCode + memberForm.phone;
     logger.info(`[UI] Send pre-verify OTP — purpose='${purpose}' contact='${contact}'`);
     if (purpose === "verify_email") setEmailOtpLoading(true); else setSmsOtpLoading(true);
-    const res = await apiFetch("/members/pre-verify", {
-      method: "POST",
-      body: JSON.stringify({ contact, purpose }),
-    });
-    if (purpose === "verify_email") setEmailOtpLoading(false); else setSmsOtpLoading(false);
-    if (res.ok) {
-      const data = await res.json();
-      if (data.delivered) {
-        logger.info(`[UI] OTP delivered — purpose='${purpose}' contact='${contact}'`);
+    try {
+      const res = await apiFetch("/members/pre-verify", {
+        method: "POST",
+        body: JSON.stringify({ contact, purpose }),
+      });
+      if (purpose === "verify_email") setEmailOtpLoading(false); else setSmsOtpLoading(false);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.delivered) {
+          logger.info(`[UI] OTP delivered — purpose='${purpose}' contact='${contact}'`);
+        } else {
+          logger.warn(`[UI] OTP dev-mode — no delivery channel configured for '${purpose}'`);
+        }
+        if (purpose === "verify_email") {
+          setEmailOtpSent(true);
+          setEmailDevOtp(data.dev_otp || "");
+        } else {
+          setSmsOtpSent(true);
+          setSmsDevOtp(data.dev_otp || "");
+        }
       } else {
-        logger.warn(`[UI] OTP dev-mode — no delivery channel configured for '${purpose}'`);
+        const err = await res.json().catch(() => ({}));
+        logger.error(`[UI] Pre-verify OTP FAILED — purpose='${purpose}' contact='${contact}' detail='${err.detail || "unknown"}'`);
+        showMsg(err.detail || "Failed to send OTP.", "error");
       }
-      if (purpose === "verify_email") {
-        setEmailOtpSent(true);
-        setEmailDevOtp(data.dev_otp || "");
-      } else {
-        setSmsOtpSent(true);
-        setSmsDevOtp(data.dev_otp || "");
-      }
-    } else {
-      const err = await res.json().catch(() => ({}));
-      logger.error(`[UI] Pre-verify OTP FAILED — purpose='${purpose}' contact='${contact}' detail='${err.detail || "unknown"}'`);
-      showMsg(err.detail || "Failed to send OTP.", "error");
+    } catch {
+      if (purpose === "verify_email") setEmailOtpLoading(false); else setSmsOtpLoading(false);
+      logger.error(`[UI] Pre-verify OTP network error — purpose='${purpose}' contact='${contact}'`);
+      showMsg("Could not reach the server. Check that the backend is running.", "error");
     }
   };
 
   const handleVerifyEmailOtp = async () => {
     if (memberForm.email_otp.length !== 6) return;
     setEmailVerifyLoading(true);
-    const res = await apiFetch("/members/pre-verify/check", {
-      method: "POST",
-      body: JSON.stringify({ contact: memberForm.email, purpose: "verify_email", otp_code: memberForm.email_otp }),
-    });
-    setEmailVerifyLoading(false);
-    if (res.ok) {
-      setEmailVerified(true);
-    } else {
-      const err = await res.json().catch(() => ({}));
-      showMsg(err.detail || "Invalid or expired OTP.", "error");
+    try {
+      const res = await apiFetch("/members/pre-verify/check", {
+        method: "POST",
+        body: JSON.stringify({ contact: memberForm.email, purpose: "verify_email", otp_code: memberForm.email_otp }),
+      });
+      setEmailVerifyLoading(false);
+      if (res.ok) {
+        setEmailVerified(true);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        showMsg(err.detail || "Invalid or expired OTP.", "error");
+      }
+    } catch {
+      setEmailVerifyLoading(false);
+      showMsg("Could not reach the server. Check that the backend is running.", "error");
     }
   };
 
   const handleVerifySmsOtp = async () => {
     if (memberForm.phone_otp.length !== 6) return;
     setSmsVerifyLoading(true);
-    const res = await apiFetch("/members/pre-verify/check", {
-      method: "POST",
-      body: JSON.stringify({ contact: regPhoneCode + memberForm.phone, purpose: "verify_phone", otp_code: memberForm.phone_otp }),
-    });
-    setSmsVerifyLoading(false);
-    if (res.ok) {
-      setPhoneVerified(true);
-    } else {
-      const err = await res.json().catch(() => ({}));
-      showMsg(err.detail || "Invalid or expired OTP.", "error");
+    try {
+      const res = await apiFetch("/members/pre-verify/check", {
+        method: "POST",
+        body: JSON.stringify({ contact: regPhoneCode + memberForm.phone, purpose: "verify_phone", otp_code: memberForm.phone_otp }),
+      });
+      setSmsVerifyLoading(false);
+      if (res.ok) {
+        setPhoneVerified(true);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        showMsg(err.detail || "Invalid or expired OTP.", "error");
+      }
+    } catch {
+      setSmsVerifyLoading(false);
+      showMsg("Could not reach the server. Check that the backend is running.", "error");
     }
   };
 

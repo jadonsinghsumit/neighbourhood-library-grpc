@@ -389,10 +389,14 @@ curl http://localhost:8000/api/v1/health
 Open a **second terminal**:
 
 ```bash
-conda create -n library-frontend nodejs=20 -y
+conda create -n library-frontend -y
 conda activate library-frontend
 
 cd library-hub/frontend
+
+# Install conda-managed packages (Node.js 20 + bundled npm)
+conda install --file conda-packages.txt -c conda-forge
+
 npm install
 ```
 
@@ -431,13 +435,13 @@ Keep two terminals open side by side:
 
 ## First login
 
-On first startup the backend seeds a default **admin** account automatically.
+On first startup the backend seeds a default **admin** account automatically. This applies to **both Docker Compose and local conda dev**. No extra step needed.
 
 | Field    | Value     |
 |----------|-----------|
 | Role     | Admin     |
 | Username | `admin`   |
-| Password | `admin123` |
+| Password | `admin1234` |
 
 > **Change this password immediately** after your first login via the Staff Management tab.
 
@@ -460,10 +464,10 @@ async def create_admin():
         await conn.run_sync(Base.metadata.create_all)
     Session = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     async with Session() as db:
-        hashed = bcrypt.hashpw(b"admin123", bcrypt.gensalt()).decode()
+        hashed = bcrypt.hashpw(b"admin1234", bcrypt.gensalt()).decode()
         db.add(StaffUserModel(username="admin", password_hash=hashed, role="admin"))
         await db.commit()
-    print("Admin created: admin / admin123")
+    print("Admin created: admin / admin1234")
 
 asyncio.run(create_admin())
 EOF
