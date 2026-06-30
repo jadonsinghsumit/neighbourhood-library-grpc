@@ -306,7 +306,7 @@ cd library-hub/backend
 #    postgresql  -> provides the psql CLI tool and the libpq headers asyncpg needs
 #    asyncpg     -> pre-built binary from conda-forge; avoids compiler issues on WSL
 ```bash
-conda install -c conda-forge --file conda-packages.txt
+conda install -c conda-forge --file backend/conda-packages.txt
 psql -U postgres
 ```
 
