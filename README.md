@@ -1,13 +1,17 @@
 # Neighborhood Library Hub
 
-A full-stack library management system: **FastAPI + PostgreSQL** backend, **Next.js 16** frontend.
+A full-stack library management system: **FastAPI + gRPC + PostgreSQL** backend, **Next.js 16** frontend.
 
 Features: overview dashboard, book catalog, member registration (with OTP verification and real-time duplicate email/phone prevention), multi-copy borrow desk with `max_copies_per_title` policy enforcement, grouped return desk with partial check-in and per-copy fine calculation, configurable fine & blacklist policy engine, admin book catalog management, admin member deletion, staff management, and structured audit logging.
+
+**Architecture:** all business logic runs in an internal **gRPC server** (port 50051). A thin **FastAPI HTTP gateway** (port 8000) translates every REST call into a gRPC call and returns the result — the frontend is completely unchanged.
 
 ---
 
 ## Table of Contents
 
+- [gRPC architecture](#grpc-architecture)
+- [Generating proto stubs](#generating-proto-stubs)
 - [Project layout](#project-layout)
 - [Option A — Docker Compose](#option-a--docker-compose-recommended)  ← quickest, no local installs needed
 - [Option B — Local dev with Conda](#option-b--local-dev-with-conda)  ← for active development
@@ -22,37 +26,146 @@ Features: overview dashboard, book catalog, member registration (with OTP verifi
 
 ---
 
+## gRPC architecture
+
+```
+Browser / mobile
+     │  HTTP/JSON  (REST — unchanged for the frontend)
+     ▼
+┌────────────────────────────────────────┐
+│  FastAPI HTTP gateway  :8000           │  ← thin translators only
+│  routers/auth.py                       │    JWT validation stays here
+│  routers/books.py                      │    grpc_client.py builds stubs
+│  routers/…                             │
+└──────────────────┬─────────────────────┘
+                   │  gRPC / protobuf  (localhost:50051, same process)
+                   ▼
+┌────────────────────────────────────────┐
+│  gRPC server  :50051  (internal only)  │  ← all business logic lives here
+│  grpc_server/servicers.py              │    LibraryRepository, LibraryService
+│                                        │    OTP service, fine engine
+└──────────────────┬─────────────────────┘
+                   │  asyncpg
+                   ▼
+            PostgreSQL :5432
+```
+
+Both servers run in the **same Python process** — the gRPC server is started inside FastAPI's `lifespan` context manager and shares the same asyncio event loop as uvicorn. The gRPC port (50051) is **never exposed to the internet** — it is only called by the in-process HTTP gateway.
+
+The contract between the two layers is defined in **`backend/proto/library.proto`** (Proto3). Every service, message, and field is defined there. The generated Python stubs (`library_pb2.py` / `library_pb2_grpc.py`) in `backend/app/grpc_generated/` are committed to the repo and regenerated with `make proto` when the proto changes.
+
+---
+
+## Generating proto stubs
+
+### Recommended: grpcio-tools (pip — works everywhere)
+
+```bash
+# From the library-hub root:
+cd library-hub
+
+# One-time: install grpcio-tools
+pip install "grpcio-tools>=1.65.0"
+
+# Generate stubs (run whenever proto/library.proto changes)
+make proto
+```
+
+`make proto` runs:
+```bash
+python -m grpc_tools.protoc \
+    --proto_path=backend/proto \
+    --python_out=backend/app/grpc_generated \
+    --grpc_python_out=backend/app/grpc_generated \
+    library.proto
+# then fixes the generated import for package compatibility
+```
+
+It produces two files:
+- `backend/app/grpc_generated/library_pb2.py` — message classes
+- `backend/app/grpc_generated/library_pb2_grpc.py` — service stubs and servicer base classes
+
+### Alternative: stand-alone protoc binary
+
+Use this if you need the official `protoc` binary (e.g. for CI, multi-language projects, or linting proto files with `buf`).
+
+**Latest versions (check for newer):**
+- protoc: [github.com/protocolbuffers/protobuf/releases](https://github.com/protocolbuffers/protobuf/releases) — currently **v27.3**
+- grpcio: [github.com/grpc/grpc/releases](https://github.com/grpc/grpc/releases) — currently **v1.65.1**
+
+```bash
+# 1. Download protoc binary for your platform (Linux x86-64 shown; change for Mac/Win)
+PROTOC_VERSION=27.3
+curl -sL \
+  https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/protoc-${PROTOC_VERSION}-linux-x86_64.zip \
+  -o /tmp/protoc.zip
+unzip -oq /tmp/protoc.zip -d /tmp/protoc
+chmod +x /tmp/protoc/bin/protoc
+
+# 2. Install grpcio-tools for the grpc_python_out plugin
+pip install "grpcio-tools>=1.65.0"
+
+# 3. Generate stubs
+cd library-hub/backend
+/tmp/protoc/bin/protoc \
+  --proto_path=proto \
+  --python_out=app/grpc_generated \
+  --plugin=protoc-gen-grpc_python=$(python -c "import grpc_tools; import os; print(os.path.join(os.path.dirname(grpc_tools.__file__), '_protoc_compiler.cpython-311-x86_64-linux-gnu.so'))") \
+  --grpc_python_out=app/grpc_generated \
+  library.proto
+
+# 4. Fix the package import
+sed -i 's/^import library_pb2 as library__pb2/from app.grpc_generated import library_pb2 as library__pb2/' \
+    app/grpc_generated/library_pb2_grpc.py
+```
+
+> **Docker:** the Dockerfile runs `make proto` equivalent steps automatically during `docker build`, so you never need to run it manually for the Docker path.
+
+---
+
 ## Project layout
 
 ```
 library-hub/
-├── backend/                   FastAPI app (async SQLAlchemy 2.0, PostgreSQL)
+├── backend/
+│   ├── proto/
+│   │   └── library.proto          Source of truth for all gRPC services & messages
 │   ├── app/
-│   │   ├── core/              config.py, security.py (bcrypt + JWT)
-│   │   ├── models/            SQLAlchemy ORM models
-│   │   ├── repositories/      Async data-access layer
-│   │   ├── routers/           auth, books, loans, members, policies, admin, staff_mgmt
-│   │   ├── services/          library_service.py (business logic + fine engine)
-│   │   │   └── otp/           OTP generation & multi-channel delivery
-│   │   └── main.py            App factory, logging config, HTTP middleware
-│   ├── tests/                 22 backend integration + unit tests
-│   ├── requirements.txt       Production dependencies
-│   ├── requirements-dev.txt   + pytest, httpx for testing
-│   ├── .env                   Your local secrets (not committed with real values)
-│   └── .env.example           Template — copy and fill in
-├── frontend/                  Next.js 16 app (App Router, Tailwind, TypeScript)
+│   │   ├── grpc_generated/        Auto-generated pb2 stubs (regenerate with make proto)
+│   │   │   ├── library_pb2.py
+│   │   │   └── library_pb2_grpc.py
+│   │   ├── grpc_server/
+│   │   │   └── servicers.py       All 8 gRPC servicers (business logic lives here)
+│   │   ├── grpc_client.py         Shared channel + stub factory for the HTTP gateway
+│   │   ├── core/                  config.py, security.py (bcrypt + JWT)
+│   │   ├── models/                SQLAlchemy ORM models (unchanged)
+│   │   ├── repositories/          Async data-access layer (unchanged)
+│   │   ├── routers/               Thin HTTP → gRPC gateway wrappers
+│   │   │   ├── auth.py, books.py, loans.py, members.py
+│   │   │   ├── policies.py, admin.py, staff_mgmt.py, logs.py
+│   │   │   └── _grpc_helpers.py   Shared error-mapping + message converters
+│   │   ├── services/              library_service.py (fine engine, blacklist)
+│   │   │   └── otp/               OTP generation & multi-channel delivery
+│   │   └── main.py                App factory — starts gRPC + HTTP in one process
+│   ├── tests/                     Backend integration + unit tests
+│   ├── requirements.txt           Production dependencies (includes grpcio)
+│   ├── requirements-dev.txt       + pytest, httpx for testing
+│   ├── .env                       Your local secrets (placeholder values committed)
+│   └── .env.example               Template — copy and fill in
+├── frontend/                      Next.js 16 app (App Router, Tailwind, TypeScript)
 │   ├── src/
-│   │   ├── app/               page.tsx (main dashboard)
-│   │   ├── components/        BorrowDesk, PolicyManager, StaffManagement, LoginScreen
-│   │   ├── contexts/          AuthContext.tsx (session + admin auto-lock)
-│   │   └── lib/               logger.ts (structured frontend logging)
-│   ├── .env.local             Your local API base URL
-│   └── .env.local.example     Template
+│   │   ├── app/                   page.tsx (main dashboard)
+│   │   ├── components/            BorrowDesk, PolicyManager, StaffManagement, LoginScreen
+│   │   ├── contexts/              AuthContext.tsx (session + admin auto-lock)
+│   │   └── lib/                   logger.ts (structured frontend logging)
+│   ├── .env.local                 Your local API base URL
+│   └── .env.local.example         Template
 ├── docs/
 │   ├── frontend_user_guide.html   Staff & Admin user guide
 │   └── backend_api_guide.html     API reference with curl examples
-├── .env                       Docker Compose secrets (DB credentials + SECRET_KEY)
-├── .env.example               Template for Docker Compose .env
+├── Makefile                       proto generation, dev server shortcuts
+├── .env                           Docker Compose secrets (DB credentials + SECRET_KEY)
+├── .env.example                   Template for Docker Compose .env
 ├── docker-compose.yml
 └── README.md
 ```
@@ -80,10 +193,22 @@ cp .env.example .env
 
 Open `.env` in any text editor and set these three values:
 
+First, generate a secret key. Run this command in your terminal:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(64))"
+```
+
+It prints a 128-character random string like:
+```
+a3f8c2e1d94b7065f231a8c4e76b0d3f9182a47c5e0b6d8f3c1a29e74b05c6d8f2a41b9c73e5d0f8b2640e9c7f31a58d
+```
+
+Copy that output, then open `.env` and fill in the three values:
+
 ```env
-# Generate a secure secret key — run this in your terminal and paste the output:
-# python -c "import secrets; print(secrets.token_hex(32))"
-SECRET_KEY=paste-your-generated-secret-key-here
+# Paste the output of the command above
+SECRET_KEY=a3f8c2e1d94b7065f231a8c4e76b0d3f9182a47c5e0b6d8f3c1a29e74b05c6d8f2a41b9c73e5d0f8b2640e9c7f31a58d
 
 # Choose any username and password for the Postgres container
 DB_USER=library_user
@@ -91,7 +216,7 @@ DB_PASSWORD=choose_a_strong_password
 DB_NAME=library_db
 ```
 
-> **Why SECRET_KEY matters:** it signs every JWT login token. Docker Compose will refuse to start if it is still set to the placeholder value.
+> **Why SECRET_KEY matters:** it signs every JWT login token. Docker Compose will refuse to start if it is still set to the placeholder value. The `token_hex(64)` command generates 512 bits of cryptographic randomness — safe for production.
 
 ### Step 3 — Build and start all containers
 
@@ -185,6 +310,13 @@ conda create -n library-backend python=3.11 -y
 conda activate library-backend
 
 cd library-hub/backend
+
+# 1. Install conda-managed packages first (PostgreSQL client + asyncpg binary)
+#    postgresql  -> provides the psql CLI tool and the libpq headers asyncpg needs
+#    asyncpg     -> pre-built binary from conda-forge; avoids compiler issues on WSL
+conda install --file conda-packages.txt -c conda-forge
+
+# 2. Install remaining Python dependencies via pip
 pip install -r requirements-dev.txt
 ```
 
@@ -198,12 +330,31 @@ cp .env.example .env
 
 Open `backend/.env` and set these **required** values:
 
+Generate a secret key (if you haven't already done so for Option A):
+
+```bash
+python -c "import secrets; print(secrets.token_hex(64))"
+```
+
+Then set these values in `backend/.env`:
+
 ```env
 # Match the credentials you chose in Step 2
 DATABASE_URL=postgresql+asyncpg://library_user:choose_a_strong_password@localhost/library_db
 
-# Generate: python -c "import secrets; print(secrets.token_hex(32))"
-SECRET_KEY=paste-your-generated-secret-key-here
+# Paste the output of the command above
+SECRET_KEY=a3f8c2e1d94b7065f231a8c4e76b0d3f9182a47c5e0b6d8f3c1a29e74b05c6d8f2a41b9c73e5d0f8b2640e9c7f31a58d
+```
+
+**Generate gRPC stubs** (required once, and again any time `proto/library.proto` changes):
+
+```bash
+# From library-hub/backend/ — install grpcio-tools if not already present
+pip install "grpcio-tools>=1.65.0"
+
+# Generate: creates app/grpc_generated/library_pb2.py + library_pb2_grpc.py
+cd ..   # back to library-hub root
+make proto
 ```
 
 Start the backend:
@@ -218,7 +369,9 @@ On first start you will see:
 ```
 [Startup] All tables created / verified.
 [Startup] Default policies seeded.
-[Startup] Neighborhood Library Hub is ready.
+[Startup] gRPC server listening on port 50051
+[Startup] gRPC client channel ready → localhost:50051
+[Startup] Neighborhood Library Hub is ready. HTTP on :8000 | gRPC on :50051
 ```
 
 Verify it is working:
@@ -316,6 +469,39 @@ EOF
 ---
 
 ## Environment variables reference
+
+### Understanding which `.env` file to use
+
+There are **four** environment files in this project. Each is read by a different runtime — they do not overlap.
+
+| File | Read by | When it applies |
+|------|---------|-----------------|
+| `.env.example` | Nobody — it is a template | Always present in the repo; copy it to create `.env` |
+| `.env` (root) | **Docker Compose** | Only when you run `docker compose up` |
+| `backend/.env` | **Python / uvicorn** (via `python-dotenv`) | Only when you run `uvicorn` locally (Option B) |
+| `frontend/.env.local` | **Next.js** dev server / build | Always; only holds the backend URL — no secrets |
+
+**Where to put `SECRET_KEY`:**
+
+> **Using Docker Compose (Option A)?** → put it in the **root `.env`**
+> Docker Compose injects it as a container environment variable — `backend/.env` is ignored when running inside Docker.
+
+> **Running locally with uvicorn (Option B)?** → put it in **`backend/.env`**
+> Python-dotenv loads it at startup — the root `.env` is ignored in this case.
+
+> **Using both?** → put it in **both files** with the same value so switching between Docker and local dev works seamlessly.
+
+```
+docker compose up
+    └─ reads root .env ──► injected into container ──► app/core/config.py
+
+uvicorn app.main:app  (local)
+    └─ python-dotenv loads backend/.env ──► app/core/config.py
+```
+
+`frontend/.env.local` only contains `NEXT_PUBLIC_API_BASE` (the backend URL). It never holds secrets.
+
+---
 
 ### Root `.env` (Docker Compose only)
 
@@ -497,12 +683,53 @@ Click **Scan & Enforce** to retroactively apply tier changes to all currently ac
 
 ## Troubleshooting
 
+### `RuntimeError: gRPC channel not initialised`
+
+The gRPC server and client channel are started in the FastAPI lifespan. This error means an endpoint was called before the lifespan completed (very early startup), or the app was imported without being started via uvicorn. Ensure you start the app with `uvicorn app.main:app …` rather than importing the `app` object directly.
+
+### `ModuleNotFoundError: No module named 'library_pb2'`
+
+The gRPC stubs have not been generated yet. Run:
+
+```bash
+# From library-hub root
+make proto
+```
+
+If `make` is not available (Windows without WSL), run the command directly:
+
+```bash
+cd backend
+python -m grpc_tools.protoc \
+    --proto_path=proto \
+    --python_out=app/grpc_generated \
+    --grpc_python_out=app/grpc_generated \
+    library.proto
+sed -i 's/^import library_pb2 as library__pb2/from app.grpc_generated import library_pb2 as library__pb2/' \
+    app/grpc_generated/library_pb2_grpc.py
+```
+
+### gRPC port 50051 conflicts with another process
+
+The gRPC server binds to `0.0.0.0:50051`. If something else uses that port:
+
+```bash
+# Find the process
+lsof -i :50051    # Linux/Mac
+netstat -ano | findstr :50051   # Windows
+
+# Or change the port: edit _GRPC_PORT in backend/app/main.py and
+# update _GRPC_ADDR in backend/app/grpc_client.py to match.
+```
+
+---
+
 ### `docker compose up` fails with "SECRET_KEY" error
 
 The root `.env` still has the placeholder value. Generate a real key and update it:
 
 ```bash
-python -c "import secrets; print(secrets.token_hex(32))"
+python -c "import secrets; print(secrets.token_hex(64))"
 # paste the output as SECRET_KEY= in .env
 ```
 

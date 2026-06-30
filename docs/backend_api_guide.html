@@ -54,11 +54,12 @@
 <div class="page">
 
 <h1>Neighborhood Library Hub</h1>
-<p class="subtitle">Backend API Reference &mdash; FastAPI / OpenAPI 3.1 &bull; Base URL: <code>http://localhost:8000/api/v1</code></p>
+<p class="subtitle">Backend API Reference &mdash; FastAPI HTTP Gateway + gRPC Business Logic &bull; HTTP Base URL: <code>http://localhost:8000/api/v1</code></p>
 
 <div class="toc">
   <h3>Table of Contents</h3>
   <ul>
+    <li><a href="#grpc">gRPC Architecture</a></li>
     <li><a href="#auth">Authentication</a></li>
     <li><a href="#members">Members</a></li>
     <li><a href="#books">Books &amp; Inventory</a></li>
@@ -72,9 +73,67 @@
   </ul>
 </div>
 
+<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:14px 18px;margin:0 0 20px;font-size:13px;">
+  <strong>gRPC architecture</strong> — all business logic runs in an internal <strong>gRPC server</strong> on port&nbsp;50051.
+  The FastAPI layer on port&nbsp;8000 is a thin HTTP gateway: it validates your JWT, then forwards every call to the gRPC server via <code>grpcio</code> stubs.
+  Both servers run in the <em>same Python process</em>. The gRPC port is internal-only and never exposed to the internet.
+  The canonical service contract is defined in <code>backend/proto/library.proto</code>; regenerate stubs with <code>make proto</code> after any proto change.
+</div>
+
 <p>All endpoints except <code>POST /auth/login</code>, <code>GET /health</code>, and <code>POST /logs/frontend</code> require a Bearer token.
 Obtain one via the login endpoint, then pass <code>Authorization: Bearer &lt;token&gt;</code> on every subsequent request.
 Tokens expire after <strong>8 hours</strong>. Admin-only endpoints additionally require the authenticated user to have <code>role = "admin"</code>.</p>
+
+<hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0" />
+
+<!-- ══════════════════ gRPC ══════════════════ -->
+<h2 id="grpc">gRPC Architecture</h2>
+
+<div class="section-intro">
+  The backend uses a <strong>two-layer architecture</strong>. Every REST call is translated to a gRPC call internally.
+  The HTTP API surface (below) is unchanged — the frontend and any existing clients need no modifications.
+</div>
+
+<h3>Layer diagram</h3>
+<pre>
+Browser / curl / frontend
+        │  HTTP/JSON  ← this document describes these endpoints
+        ▼
+  FastAPI HTTP gateway  :8000   (routers/*.py — thin translators only)
+        │
+        │  gRPC / protobuf  via localhost:50051  (same process, same event loop)
+        ▼
+  gRPC server  :50051   (grpc_server/servicers.py — all business logic)
+        │
+        │  asyncpg
+        ▼
+  PostgreSQL  :5432
+</pre>
+
+<h3>Proto contract</h3>
+<p>The source of truth for all services and message shapes is <code>backend/proto/library.proto</code> (Proto3).
+Regenerate Python stubs any time you change the proto:</p>
+<pre>make proto   # from the library-hub root</pre>
+
+<h3>gRPC services defined in library.proto</h3>
+<table>
+  <tr><th>gRPC service</th><th>Methods</th><th>Maps to HTTP router</th></tr>
+  <tr><td>AuthService</td><td>Login, GetMe</td><td>routers/auth.py</td></tr>
+  <tr><td>MemberService</td><td>ListMembers, CreateMember, DeleteMember, PreVerify, PreVerifyCheck, PreVerifyConfirm, RequestContactOtp, UpdateContact</td><td>routers/members.py</td></tr>
+  <tr><td>BookService</td><td>ListBooks, GetBookByIsbn, GetGroupedInventory, AddBooks, UpdateBookByIsbn, DeleteBookByIsbn</td><td>routers/books.py</td></tr>
+  <tr><td>LoanService</td><td>BorrowBook, ReturnBook, ListActiveLoans, ListActiveLoansByMember</td><td>routers/loans.py</td></tr>
+  <tr><td>PolicyService</td><td>ListTiers, CreateTier, UpdateTier, DeleteTier, ListSettings, UpdateSetting</td><td>routers/policies.py</td></tr>
+  <tr><td>AdminService</td><td>SyncBlacklist</td><td>routers/admin.py</td></tr>
+  <tr><td>StaffService</td><td>ListStaff, CreateStaff, UpdateStaff, DeleteStaff</td><td>routers/staff_mgmt.py</td></tr>
+  <tr><td>LogService</td><td>RecordFrontendLog</td><td>routers/logs.py</td></tr>
+</table>
+
+<h3>Ports</h3>
+<table>
+  <tr><th>Port</th><th>Protocol</th><th>Accessible from</th><th>Purpose</th></tr>
+  <tr><td>8000</td><td>HTTP/JSON</td><td>Frontend, curl, Swagger UI</td><td>REST API gateway</td></tr>
+  <tr><td>50051</td><td>gRPC (HTTP/2)</td><td>Internal process only</td><td>Business logic server</td></tr>
+</table>
 
 <hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0" />
 

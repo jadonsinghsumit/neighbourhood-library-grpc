@@ -7,12 +7,14 @@ from typing import List, Optional
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.security import hash_password
 from app.models.database import (
     AppSettingModel,
     BookModel,
     BorrowRecordModel,
     MemberModel,
     PolicyTierModel,
+    StaffUserModel,
     generate_unique_member_code,
 )
 
@@ -44,6 +46,18 @@ class LibraryRepository:
             existing = await db.execute(select(AppSettingModel).where(AppSettingModel.setting_key == key))
             if existing.scalar_one_or_none() is None:
                 db.add(AppSettingModel(setting_key=key, setting_value=value, description=description))
+
+        # Seed default admin user only when no admin-role user exists at all
+        any_admin = await db.execute(
+            select(StaffUserModel).where(StaffUserModel.role == "admin")
+        )
+        if any_admin.scalar_one_or_none() is None:
+            db.add(StaffUserModel(
+                username="admin",
+                password_hash=hash_password("admin1234"),
+                role="admin",
+                is_active=True,
+            ))
 
         await db.commit()
 

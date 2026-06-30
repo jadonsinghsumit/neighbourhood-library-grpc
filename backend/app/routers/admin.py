@@ -1,22 +1,18 @@
-import logging
-
+import grpc
 from fastapi import APIRouter, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import require_admin
-from app.models.database import get_db
-from app.services.library_service import LibraryService
+from app.grpc_client import admin_stub
+from app.grpc_generated import library_pb2
+from app.routers._grpc_helpers import auth_meta, grpc_error_to_http
 
 router = APIRouter(prefix="/api/v1/admin", tags=["admin"])
-logger = logging.getLogger("library_audit")
 
 
 @router.post("/sync-blacklist")
-async def trigger_blacklist_sync(db: AsyncSession = Depends(get_db), admin=Depends(require_admin)):
-    logger.warning(f"[Admin] MANUAL BLACKLIST SYNC triggered by admin '{admin.username}'")
-    count = await LibraryService.sync_blacklists(db)
-    if count > 0:
-        logger.warning(f"[Admin] BLACKLIST SYNC COMPLETE — {count} new member(s) suspended")
-    else:
-        logger.info(f"[Admin] BLACKLIST SYNC COMPLETE — no new suspensions")
-    return {"message": f"Successfully updated blacklists. {count} new members suspended."}
+async def trigger_blacklist_sync(admin=Depends(require_admin)):
+    try:
+        resp = await admin_stub().SyncBlacklist(library_pb2.Empty(), metadata=auth_meta(admin))
+        return {"message": resp.message}
+    except grpc.RpcError as exc:
+        raise grpc_error_to_http(exc)

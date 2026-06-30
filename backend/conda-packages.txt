@@ -1,0 +1,22 @@
+# Conda packages for the library-backend environment
+# Install with: conda install --file conda-packages.txt -c conda-forge
+#
+# These packages are installed via conda (not pip) because:
+#
+#   postgresql  — provides the psql CLI tool AND the libpq C headers that
+#                 asyncpg needs to compile its native extension on Linux / WSL.
+#                 Without this, pip install asyncpg may fail with a missing
+#                 libpq-dev / pg_config error.
+#
+#   asyncpg     — conda-forge ships a pre-built binary wheel that avoids
+#                 any C-compiler dependency. This is the safest install
+#                 method inside a conda environment on Linux / WSL.
+#
+# The remaining Python packages (fastapi, uvicorn, sqlalchemy, pydantic, etc.)
+# are installed via pip after this step:
+#
+#   pip install -r requirements.txt        # runtime only (used by Docker)
+#   pip install -r requirements-dev.txt    # runtime + test extras (local dev)
+
+postgresql
+asyncpg

@@ -1,0 +1,359 @@
+syntax = "proto3";
+
+package library;
+
+option optimize_for = SPEED;
+
+// ═══════════════════════════════════════════════════════════════════
+//  Primitive / shared messages
+// ═══════════════════════════════════════════════════════════════════
+
+message Empty {}
+
+message DeleteResponse {
+  string detail = 1;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Auth
+// ═══════════════════════════════════════════════════════════════════
+
+service AuthService {
+  rpc Login (LoginRequest)  returns (TokenResponse);
+  rpc GetMe (Empty)         returns (StaffUserMessage);
+}
+
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+  string role     = 3;   // "admin" | "staff"
+}
+
+message TokenResponse {
+  string access_token = 1;
+  string role         = 2;
+  string username     = 3;
+}
+
+message StaffUserMessage {
+  int32  id         = 1;
+  string username   = 2;
+  string role       = 3;
+  bool   is_active  = 4;
+  string created_at = 5;  // ISO-8601 UTC string
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Members
+// ═══════════════════════════════════════════════════════════════════
+
+service MemberService {
+  rpc ListMembers          (Empty)                     returns (ListMembersResponse);
+  rpc CreateMember         (CreateMemberRequest)       returns (MemberMessage);
+  rpc DeleteMember         (MemberIdRequest)           returns (DeleteResponse);
+  rpc PreVerify            (PreVerifyRequest)          returns (OtpDeliveryResponse);
+  rpc PreVerifyCheck       (PreVerifyConfirmRequest)   returns (CheckResponse);
+  rpc PreVerifyConfirm     (PreVerifyConfirmRequest)   returns (ConfirmResponse);
+  rpc RequestContactOtp    (RequestContactOtpRequest)  returns (OtpDeliveryResponse);
+  rpc UpdateContact        (UpdateContactRequest)      returns (MemberMessage);
+}
+
+message MemberMessage {
+  int32  id                 = 1;
+  string name               = 2;
+  string email              = 3;
+  string phone              = 4;
+  int32  member_code        = 5;
+  bool   is_blacklisted     = 6;
+  double total_unpaid_fines = 7;
+}
+
+message ListMembersResponse {
+  repeated MemberMessage members = 1;
+}
+
+message MemberIdRequest {
+  int32 member_id = 1;
+}
+
+message CreateMemberRequest {
+  string name      = 1;
+  string email     = 2;
+  string phone     = 3;
+  string email_otp = 4;
+  string phone_otp = 5;
+}
+
+message PreVerifyRequest {
+  string contact = 1;
+  string purpose = 2;  // "verify_email" | "verify_phone"
+}
+
+message PreVerifyConfirmRequest {
+  string contact  = 1;
+  string purpose  = 2;
+  string otp_code = 3;
+}
+
+message OtpDeliveryResponse {
+  bool   delivered = 1;
+  string dev_otp   = 2;  // non-empty only in dev mode (no delivery channel configured)
+}
+
+message CheckResponse {
+  bool verified = 1;
+}
+
+message ConfirmResponse {
+  string message = 1;
+}
+
+message RequestContactOtpRequest {
+  int32  member_id = 1;
+  string purpose   = 2;
+}
+
+message UpdateContactRequest {
+  int32  member_id = 1;
+  string new_email = 2;
+  string new_phone = 3;
+  string otp_code  = 4;
+  string purpose   = 5;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Books
+// ═══════════════════════════════════════════════════════════════════
+
+service BookService {
+  rpc ListBooks          (Empty)                    returns (ListBooksResponse);
+  rpc GetBookByIsbn      (IsbnRequest)              returns (BookOrNullResponse);
+  rpc GetGroupedInventory (Empty)                   returns (GroupedInventoryResponse);
+  rpc AddBooks           (AddBooksRequest)          returns (BookMessage);
+  rpc UpdateBookByIsbn   (UpdateBookByIsbnRequest)  returns (BookUpdateResult);
+  rpc DeleteBookByIsbn   (IsbnRequest)              returns (Empty);
+}
+
+message BookMessage {
+  int32  id           = 1;
+  string title        = 2;
+  string author       = 3;
+  string isbn         = 4;
+  bool   is_available = 5;
+}
+
+message ListBooksResponse {
+  repeated BookMessage books = 1;
+}
+
+message IsbnRequest {
+  string isbn = 1;
+}
+
+message BookOrNullResponse {
+  bool        found = 1;
+  BookMessage book  = 2;
+}
+
+message GroupedItem {
+  string title            = 1;
+  string author           = 2;
+  string isbn             = 3;
+  int32  total_copies     = 4;
+  int32  available_copies = 5;
+}
+
+message GroupedInventoryResponse {
+  repeated GroupedItem items = 1;
+}
+
+message AddBooksRequest {
+  string title    = 1;
+  string author   = 2;
+  string isbn     = 3;
+  int32  quantity = 4;
+}
+
+message UpdateBookByIsbnRequest {
+  string isbn               = 1;
+  string title              = 2;
+  string author             = 3;
+  string new_isbn           = 4;
+  int32  new_total_quantity = 5;
+  bool   has_quantity       = 6;  // true when new_total_quantity was explicitly supplied
+}
+
+message BookUpdateResult {
+  string isbn             = 1;
+  string title            = 2;
+  string author           = 3;
+  int32  total_copies     = 4;
+  int32  available_copies = 5;
+  int32  loaned_copies    = 6;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Loans
+// ═══════════════════════════════════════════════════════════════════
+
+service LoanService {
+  rpc BorrowBook              (BorrowBookRequest)  returns (LoanMessage);
+  rpc ReturnBook              (ReturnBookRequest)  returns (ReturnResponse);
+  rpc ListActiveLoans         (Empty)              returns (ListLoansResponse);
+  rpc ListActiveLoansByMember (MemberIdRequest)    returns (ListLoansResponse);
+}
+
+message BorrowBookRequest {
+  int32 member_id = 1;
+  int32 book_id   = 2;
+}
+
+message ReturnBookRequest {
+  int32 book_id = 1;
+}
+
+message LoanMessage {
+  int32         id          = 1;
+  int32         member_id   = 2;
+  int32         book_id     = 3;
+  string        borrowed_at = 4;  // ISO-8601 UTC string
+  string        due_at      = 5;
+  string        returned_at = 6;  // empty string when not yet returned
+  BookMessage   book        = 7;
+  MemberMessage member      = 8;
+}
+
+message ReturnResponse {
+  string message            = 1;
+  double fine_incurred      = 2;
+  bool   member_blacklisted = 3;
+}
+
+message ListLoansResponse {
+  repeated LoanMessage loans = 1;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Policies
+// ═══════════════════════════════════════════════════════════════════
+
+service PolicyService {
+  rpc ListTiers      (Empty)                 returns (ListTiersResponse);
+  rpc CreateTier     (CreateTierRequest)     returns (PolicyTierMessage);
+  rpc UpdateTier     (UpdateTierRequest)     returns (PolicyTierMessage);
+  rpc DeleteTier     (TierIdRequest)         returns (Empty);
+  rpc ListSettings   (Empty)                 returns (ListSettingsResponse);
+  rpc UpdateSetting  (UpdateSettingRequest)  returns (AppSettingMessage);
+}
+
+message PolicyTierMessage {
+  int32  id                 = 1;
+  string label              = 2;
+  int32  threshold_days     = 3;
+  double flat_fine          = 4;
+  double daily_increment    = 5;
+  bool   triggers_blacklist = 6;
+}
+
+message ListTiersResponse {
+  repeated PolicyTierMessage tiers = 1;
+}
+
+message TierIdRequest {
+  int32 tier_id = 1;
+}
+
+message CreateTierRequest {
+  string label              = 1;
+  int32  threshold_days     = 2;
+  double flat_fine          = 3;
+  double daily_increment    = 4;
+  bool   triggers_blacklist = 5;
+}
+
+message UpdateTierRequest {
+  int32  tier_id             = 1;
+  string label               = 2;
+  int32  threshold_days      = 3;
+  double flat_fine           = 4;
+  double daily_increment     = 5;
+  bool   triggers_blacklist  = 6;
+  repeated string set_fields = 7;  // names of fields explicitly provided
+}
+
+message AppSettingMessage {
+  string setting_key   = 1;
+  double setting_value = 2;
+  string description   = 3;
+}
+
+message ListSettingsResponse {
+  repeated AppSettingMessage settings = 1;
+}
+
+message UpdateSettingRequest {
+  string key           = 1;
+  double setting_value = 2;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Admin
+// ═══════════════════════════════════════════════════════════════════
+
+service AdminService {
+  rpc SyncBlacklist (Empty) returns (SyncBlacklistResponse);
+}
+
+message SyncBlacklistResponse {
+  string message = 1;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Staff management
+// ═══════════════════════════════════════════════════════════════════
+
+service StaffService {
+  rpc ListStaff   (Empty)               returns (ListStaffResponse);
+  rpc CreateStaff (CreateStaffRequest)  returns (StaffUserMessage);
+  rpc UpdateStaff (UpdateStaffRequest)  returns (StaffUserMessage);
+  rpc DeleteStaff (StaffIdRequest)      returns (Empty);
+}
+
+message ListStaffResponse {
+  repeated StaffUserMessage staff = 1;
+}
+
+message StaffIdRequest {
+  int32 user_id = 1;
+}
+
+message CreateStaffRequest {
+  string username = 1;
+  string password = 2;
+  string role     = 3;
+}
+
+message UpdateStaffRequest {
+  int32  user_id             = 1;
+  string password            = 2;
+  string role                = 3;
+  bool   is_active           = 4;
+  repeated string set_fields = 5;  // names of fields explicitly provided
+}
+
+// ═══════════════════════════════════════════════════════════════════
+//  Frontend logging
+// ═══════════════════════════════════════════════════════════════════
+
+service LogService {
+  rpc RecordFrontendLog (FrontendLogRequest) returns (LogResponse);
+}
+
+message FrontendLogRequest {
+  string level   = 1;
+  string message = 2;
+}
+
+message LogResponse {
+  string status = 1;
+}
